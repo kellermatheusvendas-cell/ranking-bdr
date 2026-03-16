@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escalize — Painel BDR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#07070f;--bg2:#0d0d1a;--card:#11111f;--card2:#14142a;
+  --border:#1e1e33;--blue:#268cf9;--blue-dim:rgba(38,140,249,.14);
+  --blue-glow:rgba(38,140,249,.35);--gold:#f0c040;--gold-dim:rgba(240,192,64,.15);
+  --silver:#b0b8c8;--bronze:#cd7f32;--green:#22c55e;--red:#ef4444;
+  --text:#e4e4f0;--muted:#6666aa;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Manrope',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.mono{font-family:'JetBrains Mono',monospace}
+.bebas{font-family:'Bebas Neue',sans-serif;letter-spacing:2px}
+
+/* ── Header ── */
+header{position:sticky;top:0;z-index:100;background:rgba(7,7,15,0.9);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;color:var(--blue);text-shadow:0 0 20px var(--blue-glow)}
+.header-right{display:flex;align-items:center;gap:12px}
+.user-badge{background:var(--blue-dim);border:1px solid rgba(38,140,249,.3);border-radius:20px;padding:4px 14px;font-size:13px;font-weight:600;color:var(--blue)}
+.score-chip{background:var(--gold-dim);border:1px solid rgba(240,192,64,.4);border-radius:20px;padding:4px 14px;font-size:13px;font-weight:700;color:var(--gold);font-family:'JetBrains Mono',monospace;display:none}
+.btn-logout{background:none;border:1px solid var(--border);border-radius:8px;padding:6px 14px;color:var(--muted);cursor:pointer;font-family:'Manrope',sans-serif;font-size:13px;transition:all .2s}
+.btn-logout:hover{border-color:var(--red);color:var(--red)}
+
+/* ── Tabs ── */
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 24px;background:var(--bg)}
+.tab{padding:14px 20px;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+
+/* ── Layout ── */
+.page{display:none;padding:24px;max-width:1100px;margin:0 auto;animation:fadeIn .3s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── Cards ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px}
+.card-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:640px){.grid2,.grid3{grid-template-columns:1fr}}
+
+/* ── Metric Form ── */
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+@media(max-width:600px){.metrics-grid{grid-template-columns:1fr 1fr}}
+.metric-input label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.metric-input input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;outline:none;transition:all .2s}
+.metric-input input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-dim);background:var(--card2)}
+.date-label{font-size:13px;color:var(--muted);margin-bottom:16px}
+.notes-input{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Manrope',sans-serif;font-size:14px;outline:none;resize:vertical;min-height:60px;transition:all .2s;margin-bottom:16px}
+.notes-input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-dim)}
+.btn-save{width:100%;padding:14px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;cursor:pointer;transition:all .2s}
+.btn-save:hover{background:#3d9bff;box-shadow:0 0 20px var(--blue-glow)}
+.btn-save:active{transform:scale(0.98)}
+.btn-save.loading{opacity:.6;cursor:not-allowed}
+.save-msg{text-align:center;font-size:13px;margin-top:8px;height:20px;color:var(--green)}
+
+/* ── Score Display ── */
+.score-display{text-align:center;padding:8px 0}
+.score-num{font-family:'Bebas Neue',sans-serif;font-size:72px;color:var(--gold);line-height:1;text-shadow:0 0 40px rgba(240,192,64,.4)}
+.score-label{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.rank-pos{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:1;margin-top:8px}
+.rank-pos span{font-size:18px}
+
+/* ── Progress Bars ── */
+.prog-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.prog-label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);width:90px;font-weight:700}
+.prog-bar-wrap{flex:1;height:8px;background:var(--bg2);border-radius:4px;overflow:hidden}
+.prog-bar{height:100%;border-radius:4px;transition:width 1s cubic-bezier(0.16,1,.3,1)}
+.prog-val{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text);width:70px;text-align:right}
+.prog-check{font-size:14px;width:16px}
+
+/* ── Badges ── */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.badge{background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--muted);font-weight:600}
+.badge.earned{background:var(--gold-dim);border-color:rgba(240,192,64,.4);color:var(--gold)}
+
+/* ── AI Button ── */
+.btn-ai{width:100%;padding:14px;background:linear-gradient(135deg,#0d1f3a,#0a1628);border:1px solid rgba(38,140,249,.4);border-radius:8px;color:var(--blue);font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn-ai:hover{background:var(--blue-dim);box-shadow:0 0 20px var(--blue-glow)}
+
+/* ── AI Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal{background:var(--card);border:1px solid rgba(38,140,249,.3);border-radius:16px;padding:32px;max-width:560px;width:100%;max-height:80vh;overflow-y:auto;animation:slideUp .3s cubic-bezier(.16,1,.3,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:24px;letter-spacing:2px;color:var(--blue);margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.modal-body{font-size:14px;line-height:1.8;color:var(--text);white-space:pre-wrap}
+.modal-body strong{color:var(--blue)}
+.modal-close{margin-top:20px;width:100%;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'Manrope',sans-serif;font-size:14px;transition:all .2s}
+.modal-close:hover{border-color:var(--text);color:var(--text)}
+.thinking{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.dots span{display:inline-block;animation:blink 1.4s infinite;font-size:20px}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* ── Ranking ── */
+.rank-toggle{display:flex;gap:8px;margin-bottom:20px}
+.rtab{padding:8px 20px;border-radius:20px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;transition:all .2s}
+.rtab.active{background:var(--blue-dim);border-color:rgba(38,140,249,.4);color:var(--blue)}
+.rank-item{display:flex;align-items:center;gap:16px;padding:16px;border-radius:12px;margin-bottom:10px;border:1px solid var(--border);background:var(--card);transition:all .2s;position:relative;overflow:hidden}
+.rank-item:hover{border-color:rgba(38,140,249,.3);background:var(--card2)}
+.rank-item.pos1{border-color:rgba(240,192,64,.4);background:linear-gradient(135deg,rgba(240,192,64,.08),var(--card))}
+.rank-item.pos2{border-color:rgba(176,184,200,.3)}
+.rank-item.pos3{border-color:rgba(205,127,50,.3)}
+.rank-item.me{outline:2px solid var(--blue);outline-offset:1px}
+.rank-pos-num{font-family:'Bebas Neue',sans-serif;font-size:28px;width:36px;text-align:center;flex-shrink:0}
+.rank-name{font-weight:700;font-size:15px;flex:1}
+.rank-team{font-size:11px;color:var(--muted);letter-spacing:1px}
+.rank-stats{display:flex;gap:16px;flex-shrink:0}
+.rank-stat{text-align:center}
+.rank-stat .val{font-family:'JetBrains Mono',monospace;font-size:16px;font-weight:700}
+.rank-stat .lbl{font-size:9px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.rank-score{font-family:'Bebas Neue',sans-serif;font-size:28px;color:var(--gold);min-width:80px;text-align:right}
+
+/* ── History Chart ── */
+.chart-wrap{position:relative;height:220px;margin-bottom:24px}
+.history-table{width:100%;border-collapse:collapse;font-size:13px}
+.history-table th{text-align:left;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:8px 12px;border-bottom:1px solid var(--border)}
+.history-table td{padding:10px 12px;border-bottom:1px solid rgba(30,30,51,.6);font-family:'JetBrains Mono',monospace;font-size:13px}
+.history-table tr:hover td{background:var(--card2)}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#000;padding:12px 20px;border-radius:8px;font-weight:700;font-size:14px;z-index:300;transform:translateY(80px);opacity:0;transition:all .3s}
+.toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ESCALIZE</div>
+  <div class="header-right">
+    <div class="user-badge" id="userName">...</div>
+    <div class="score-chip" id="scoreChip">0 pts</div>
+    <button class="btn-logout" onclick="logout()">Sair</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('hoje')">📊 Hoje</div>
+  <div class="tab" onclick="switchTab('ranking')">🏆 Ranking</div>
+  <div class="tab" onclick="switchTab('historico')">📈 Histórico</div>
+</div>
+
+<!-- TAB: HOJE -->
+<div id="tab-hoje" class="page active">
+  <div class="grid2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-title">Registrar Métricas</div>
+      <div class="date-label" id="dateLabel"></div>
+      <div class="metrics-grid">
+        <div class="metric-input"><label>📞 Ligações</label><input type="number" id="ligacoes" min="0" placeholder="0"></div>
+        <div class="metric-input"><label>🔗 Conexões</label><input type="number" id="conexoes" min="0" placeholder="0"></div>
+        <div class="metric-input"><label>👔 Decisores</label><input type="number" id="decisores" min="0" placeholder="0"></div>
+        <div class="metric-input"><label>📅 Reuniões</label><input type="number" id="reunioes" min="0" placeholder="0"></div>
+        <div class="metric-input"><label>🔄 Follow-ups</label><input type="number" id="follow_ups" min="0" placeholder="0"></div>
+        <div class="metric-input"><label>📤 Disparos</label><input type="number" id="disparos" min="0" placeholder="0"></div>
+        <div class="metric-input"><label>💼 Contratos</label><input type="number" id="contratos" min="0" placeholder="0"></div>
+      </div>
+      <textarea class="notes-input" id="notes" placeholder="Notas do dia (opcional)..."></textarea>
+      <button class="btn-save" id="btnSave" onclick="saveMetrics()">SALVAR MÉTRICAS</button>
+      <div class="save-msg" id="saveMsg"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card" style="flex:1">
+        <div class="card-title">Score do Dia</div>
+        <div class="score-display">
+          <div class="score-num mono" id="scoreDisplay">0</div>
+          <div class="score-label">pontos</div>
+        </div>
+      </div>
+      <div class="card" style="flex:1">
+        <div class="card-title">Posição no Ranking</div>
+        <div class="score-display">
+          <div class="rank-pos" id="rankPos"><span>#</span>—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-bottom:16px">
+    <div class="card">
+      <div class="card-title">Progresso vs Metas</div>
+      <div id="progressBars"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Conquistas do Dia</div>
+      <div class="badges" id="badges">
+        <div class="badge" data-badge="sniper">🎯 Sniper (3+ Reuniões)</div>
+        <div class="badge" data-badge="maquina">💪 Máquina (60+ Lig.)</div>
+        <div class="badge" data-badge="decisor">👊 Decisor (10+ Dec.)</div>
+        <div class="badge" data-badge="conversor">🔥 Conversor (C→D ≥40%)</div>
+        <div class="badge" data-badge="fechador">💎 Fechador (Contrato!)</div>
+        <div class="badge" data-badge="followup">⚡ Follow-up (20+)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">🤖 Coach IA — Análise do Meu Desempenho</div>
+    <button class="btn-ai" onclick="analyzeAI()">
+      <span style="font-size:20px">🤖</span> ANALISAR COM INTELIGÊNCIA ARTIFICIAL
+    </button>
+    <div id="lastFeedbackPreview" style="margin-top:12px;font-size:13px;color:var(--muted);display:none"></div>
+  </div>
+</div>
+
+<!-- TAB: RANKING -->
+<div id="tab-ranking" class="page">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <div class="card-title" style="margin-bottom:0">🏆 Ranking de BDRs</div>
+      <div class="rank-toggle">
+        <button class="rtab active" onclick="loadRanking('daily',this)">Hoje</button>
+        <button class="rtab" onclick="loadRanking('weekly',this)">Semana</button>
+        <button class="rtab" onclick="loadRanking('monthly',this)">Mês</button>
+      </div>
+    </div>
+    <div id="rankingList"></div>
+  </div>
+</div>
+
+<!-- TAB: HISTÓRICO -->
+<div id="tab-historico" class="page">
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title">Evolução de Score — Últimos 30 dias</div>
+    <div class="chart-wrap"><canvas id="histChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Histórico Detalhado</div>
+    <div style="overflow-x:auto">
+      <table class="history-table">
+        <thead><tr>
+          <th>Data</th><th>Lig.</th><th>Con.</th><th>Dec.</th><th>Reu.</th><th>F.U.</th><th>Dis.</th><th>Con.</th><th>Score</th>
+        </tr></thead>
+        <tbody id="historyTable"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- AI Modal -->
+<div id="aiModal" class="modal-overlay" style="display:none" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">🤖 Coach IA — Análise Personalizada</div>
+    <div class="modal-body" id="aiFeedback">
+      <div class="thinking">Analisando suas métricas <div class="dots"><span>.</span><span>.</span><span>.</span></div></div>
+    </div>
+    <button class="modal-close" onclick="document.getElementById('aiModal').style.display='none'">Fechar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentUser = null;
+let histChart = null;
+
+// ── JWT HELPER ───────────────────────────────────────────────
+const getToken = () => localStorage.getItem('escalize_token');
+const api = (url, opts = {}) => {
+  const t = getToken();
+  if (!t) { location.href = '/login.html'; return Promise.reject('Sem token'); }
+  opts.headers = { ...(opts.headers || {}), 'Authorization': 'Bearer ' + t };
+  return fetch(url, opts).then(r => {
+    if (r.status === 401) { localStorage.removeItem('escalize_token'); location.href = '/login.html'; }
+    return r;
+  });
+};
+
+function calcScoreFrontend(m) {
+  const l=+m.ligacoes||0, c=+m.conexoes||0, d=+m.decisores||0;
+  const r=+m.reunioes||0, f=+m.follow_ups||0, dis=+m.disparos||0, con=+m.contratos||0;
+  let s = l*1+c*2+d*5+r*20+f*2+dis*1+con*50;
+  if(r>=3)s+=30; if(l>=50)s+=20; if(f>=15)s+=30; if(d>=10)s+=40;
+  if(c>0&&d/c>=0.40)s+=50;
+  return s;
+}
+
+async function init() {
+  const res = await api('/api/me');
+  if (!res.ok) return;
+  currentUser = await res.json();
+  document.getElementById('userName').textContent = currentUser.name;
+  const today = new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
+  document.getElementById('dateLabel').textContent = today.charAt(0).toUpperCase() + today.slice(1);
+  await loadTodayMetrics();
+  await loadRankPosition();
+  await loadLastFeedback();
+}
+
+async function loadTodayMetrics() {
+  const res = await api('/api/metrics/today');
+  const m = await res.json();
+  if (m) {
+    ['ligacoes','conexoes','decisores','reunioes','follow_ups','disparos','contratos'].forEach(k => {
+      const el = document.getElementById(k);
+      if (el) el.value = m[k] || 0;
+    });
+    document.getElementById('notes').value = m.notes || '';
+    updateDisplay(m);
+  }
+}
+
+async function loadRankPosition() {
+  const res = await api('/api/ranking/daily');
+  const data = await res.json();
+  const pos = data.findIndex(r => r.id === currentUser.id) + 1;
+  const rankEl = document.getElementById('rankPos');
+  rankEl.innerHTML = `<span>#</span>${pos || '—'} <span style="font-size:18px">de ${data.length}</span>`;
+  if (pos === 1) rankEl.style.color = 'var(--gold)';
+  else if (pos === 2) rankEl.style.color = 'var(--silver)';
+  else if (pos === 3) rankEl.style.color = 'var(--bronze)';
+  else rankEl.style.color = 'var(--text)';
+}
+
+async function loadLastFeedback() {
+  const res = await api('/api/ai/latest');
+  const data = await res.json();
+  if (data) {
+    const el = document.getElementById('lastFeedbackPreview');
+    el.style.display = 'block';
+    const date = new Date(data.created_at).toLocaleDateString('pt-BR');
+    el.textContent = `Última análise: ${date} — Clique para gerar nova análise.`;
+  }
+}
+
+function updateDisplay(m) {
+  const score = m.score || calcScoreFrontend(m);
+  document.getElementById('scoreDisplay').textContent = score.toLocaleString('pt-BR');
+  document.getElementById('scoreChip').textContent = `${score} pts`;
+  document.getElementById('scoreChip').style.display = 'flex';
+  renderProgress(m);
+  renderBadges(m);
+}
+
+function renderProgress(m) {
+  const targets = [
+    {key:'ligacoes',label:'Ligações',goal:50,color:'#268cf9'},
+    {key:'decisores',label:'Decisores',goal:10,color:'#22c55e'},
+    {key:'reunioes',label:'Reuniões',goal:3,color:'#f0c040'},
+    {key:'follow_ups',label:'Follow-ups',goal:15,color:'#a78bfa'},
+    {key:'disparos',label:'Disparos',goal:40,color:'#fb923c'},
+    {key:'contratos',label:'Contratos',goal:1,color:'#f43f5e'},
+  ];
+  const container = document.getElementById('progressBars');
+  container.innerHTML = targets.map(t => {
+    const val = +m[t.key]||0, pct = Math.min(100, Math.round(val/t.goal*100)), done = val >= t.goal;
+    return `<div class="prog-row">
+      <div class="prog-label">${t.label}</div>
+      <div class="prog-bar-wrap"><div class="prog-bar" style="width:${pct}%;background:${t.color}${done?';box-shadow:0 0 6px '+t.color:''}"></div></div>
+      <div class="prog-val">${val}/${t.goal}</div>
+      <div class="prog-check">${done?'✅':''}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderBadges(m) {
+  const l=+m.ligacoes||0, c=+m.conexoes||0, d=+m.decisores||0;
+  const r=+m.reunioes||0, f=+m.follow_ups||0, con=+m.contratos||0;
+  const earned = {
+    sniper:r>=3, maquina:l>=60, decisor:d>=10,
+    conversor:c>0&&d/c>=0.40, fechador:con>0, followup:f>=20
+  };
+  document.querySelectorAll('.badge[data-badge]').forEach(el => {
+    el.classList.toggle('earned', !!earned[el.dataset.badge]);
+  });
+}
+
+async function saveMetrics() {
+  const btn = document.getElementById('btnSave');
+  btn.classList.add('loading'); btn.textContent = 'SALVANDO...';
+  const today = new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+  const body = {
+    date: today,
+    ligacoes:   +document.getElementById('ligacoes').value||0,
+    conexoes:   +document.getElementById('conexoes').value||0,
+    decisores:  +document.getElementById('decisores').value||0,
+    reunioes:   +document.getElementById('reunioes').value||0,
+    follow_ups: +document.getElementById('follow_ups').value||0,
+    disparos:   +document.getElementById('disparos').value||0,
+    contratos:  +document.getElementById('contratos').value||0,
+    notes: document.getElementById('notes').value
+  };
+  try {
+    const res = await api('/api/metrics', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    updateDisplay({...body, score: data.score});
+    await loadRankPosition();
+    showToast('✅ Salvo! Score: ' + data.score + ' pts');
+    const msg = document.getElementById('saveMsg');
+    msg.textContent = '✅ Salvo com sucesso — Score: ' + data.score + ' pts';
+    setTimeout(()=>msg.textContent='',4000);
+  } catch(e) {
+    showToast('❌ Erro: ' + e.message);
+  }
+  btn.classList.remove('loading'); btn.textContent = 'SALVAR MÉTRICAS';
+}
+
+async function analyzeAI() {
+  document.getElementById('aiModal').style.display = 'flex';
+  document.getElementById('aiFeedback').innerHTML = `<div class="thinking">Analisando suas métricas <div class="dots"><span>.</span><span>.</span><span>.</span></div></div>`;
+  try {
+    const res = await api('/api/ai/analyze', {method:'POST', headers:{'Content-Type':'application/json'}});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    const formatted = (data.feedback||'').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    document.getElementById('aiFeedback').innerHTML = formatted;
+  } catch(e) {
+    document.getElementById('aiFeedback').innerHTML = `<span style="color:var(--red)">Erro ao gerar análise: ${e.message}</span>`;
+  }
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('aiModal')) {
+    document.getElementById('aiModal').style.display = 'none';
+  }
+}
+
+async function loadRanking(type='daily', btn) {
+  if (btn) {
+    document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const res = await api(`/api/ranking/${type}`);
+  const data = await res.json();
+  const medals = ['🥇','🥈','🥉'];
+  const posClass = ['pos1','pos2','pos3'];
+  const list = document.getElementById('rankingList');
+  list.innerHTML = data.map((r,i) => {
+    const isMe = r.id === currentUser.id;
+    const convPct = r.conexoes > 0 ? Math.round(r.decisores/r.conexoes*100) : 0;
+    return `<div class="rank-item ${posClass[i]||''} ${isMe?'me':''}">
+      <div class="rank-pos-num" style="color:${i===0?'var(--gold)':i===1?'var(--silver)':i===2?'var(--bronze)':'var(--muted)'}">
+        ${medals[i]||`#${i+1}`}
+      </div>
+      <div style="flex:1">
+        <div class="rank-name">${r.name}${isMe?' <span style="color:var(--blue);font-size:12px">(você)</span>':''}</div>
+        <div class="rank-team">${r.team||'—'}</div>
+      </div>
+      <div class="rank-stats">
+        <div class="rank-stat"><div class="val" style="color:var(--blue)">${r.ligacoes}</div><div class="lbl">Lig.</div></div>
+        <div class="rank-stat"><div class="val" style="color:var(--green)">${r.reunioes}</div><div class="lbl">Reu.</div></div>
+        <div class="rank-stat"><div class="val">${r.decisores}</div><div class="lbl">Dec.</div></div>
+        <div class="rank-stat"><div class="val" style="color:${convPct>=40?'var(--green)':'var(--muted)'}">${convPct}%</div><div class="lbl">C→D</div></div>
+      </div>
+      <div class="rank-score">${r.score.toLocaleString('pt-BR')}</div>
+    </div>`;
+  }).join('') || '<div style="text-align:center;color:var(--muted);padding:40px">Nenhuma métrica registrada ainda</div>';
+}
+
+async function loadHistory() {
+  const res = await api('/api/metrics/history?days=30');
+  const data = await res.json();
+  const labels = [...data].reverse().map(d => d.date.slice(5));
+  const scores = [...data].reverse().map(d => d.score);
+  const ctx = document.getElementById('histChart').getContext('2d');
+  if (histChart) histChart.destroy();
+  histChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Score', data: scores, borderColor: '#268cf9',
+        backgroundColor: 'rgba(38,140,249,0.08)', borderWidth: 2,
+        pointBackgroundColor: '#268cf9', pointRadius: 3, fill: true, tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid:{color:'rgba(30,30,51,.6)'}, ticks:{color:'#6666aa',font:{family:'JetBrains Mono',size:11}} },
+        y: { grid:{color:'rgba(30,30,51,.6)'}, ticks:{color:'#6666aa',font:{family:'JetBrains Mono',size:11}} }
+      }
+    }
+  });
+  const tbody = document.getElementById('historyTable');
+  tbody.innerHTML = data.map(m => `<tr>
+    <td>${m.date}</td><td>${m.ligacoes}</td><td>${m.conexoes}</td><td>${m.decisores}</td>
+    <td style="color:var(--gold)">${m.reunioes}</td><td>${m.follow_ups}</td><td>${m.disparos}</td>
+    <td style="color:var(--green)">${m.contratos}</td>
+    <td style="color:var(--blue);font-weight:700">${m.score}</td>
+  </tr>`).join('') || '<tr><td colspan="9" style="text-align:center;color:var(--muted)">Nenhum dado encontrado</td></tr>';
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['hoje','ranking','historico'][i]===tab));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (tab==='ranking') loadRanking('daily');
+  if (tab==='historico') loadHistory();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function logout() {
+  localStorage.removeItem('escalize_token');
+  location.href = '/login.html';
+}
+
+// Live score preview ao digitar
+document.querySelectorAll('.metric-input input').forEach(inp => {
+  inp.addEventListener('input', () => {
+    const m = {
+      ligacoes:   +document.getElementById('ligacoes').value||0,
+      conexoes:   +document.getElementById('conexoes').value||0,
+      decisores:  +document.getElementById('decisores').value||0,
+      reunioes:   +document.getElementById('reunioes').value||0,
+      follow_ups: +document.getElementById('follow_ups').value||0,
+      disparos:   +document.getElementById('disparos').value||0,
+      contratos:  +document.getElementById('contratos').value||0,
+    };
+    updateDisplay(m);
+  });
+});
+
+init();
+</script>
+</body>
+</html>

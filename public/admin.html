@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escalize — Painel Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#07070f;--bg2:#0d0d1a;--card:#11111f;--card2:#14142a;
+  --border:#1e1e33;--blue:#268cf9;--blue-dim:rgba(38,140,249,.14);
+  --blue-glow:rgba(38,140,249,.35);--gold:#f0c040;--gold-dim:rgba(240,192,64,.15);
+  --silver:#b0b8c8;--bronze:#cd7f32;--green:#22c55e;--red:#ef4444;
+  --text:#e4e4f0;--muted:#6666aa;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Manrope',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+header{position:sticky;top:0;z-index:100;background:rgba(7,7,15,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 24px;height:60px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:4px;color:var(--blue);text-shadow:0 0 20px var(--blue-glow)}
+.admin-badge{background:rgba(240,192,64,.15);border:1px solid rgba(240,192,64,.4);border-radius:20px;padding:4px 14px;font-size:12px;font-weight:700;color:var(--gold)}
+.btn-logout{background:none;border:1px solid var(--border);border-radius:8px;padding:6px 14px;color:var(--muted);cursor:pointer;font-family:'Manrope',sans-serif;font-size:13px;transition:all .2s}
+.btn-logout:hover{border-color:var(--red);color:var(--red)}
+.tabs{display:flex;border-bottom:1px solid var(--border);padding:0 24px;background:var(--bg)}
+.tab{padding:14px 20px;font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+.page{display:none;padding:24px;max-width:1200px;margin:0 auto;animation:fadeIn .3s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px}
+.card-title{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
+@media(max-width:768px){.grid4{grid-template-columns:1fr 1fr}}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px;text-align:center}
+.stat-val{font-family:'Bebas Neue',sans-serif;font-size:48px;line-height:1;margin-bottom:4px}
+.stat-lbl{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.rank-toggle{display:flex;gap:8px;margin-bottom:20px}
+.rtab{padding:8px 20px;border-radius:20px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;transition:all .2s}
+.rtab.active{background:var(--blue-dim);border-color:rgba(38,140,249,.4);color:var(--blue)}
+.bdr-table{width:100%;border-collapse:collapse;font-size:13px}
+.bdr-table th{text-align:left;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:10px 14px;border-bottom:1px solid var(--border);white-space:nowrap}
+.bdr-table td{padding:12px 14px;border-bottom:1px solid rgba(30,30,51,.6)}
+.bdr-table tr:hover td{background:var(--card2)}
+.bdr-table .mono{font-family:'JetBrains Mono',monospace;font-weight:700}
+.pos-medal{font-size:20px;display:inline-block;width:28px;text-align:center}
+.score-col{font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--gold)}
+.pct{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700}
+.pct.good{color:var(--green)}.pct.bad{color:var(--red)}.pct.mid{color:var(--gold)}
+.btn-ai-sm{padding:6px 14px;background:var(--blue-dim);border:1px solid rgba(38,140,249,.3);border-radius:6px;color:var(--blue);cursor:pointer;font-size:12px;font-weight:700;font-family:'Manrope',sans-serif;transition:all .2s;white-space:nowrap}
+.btn-ai-sm:hover{background:rgba(38,140,249,.25)}
+.user-list{display:grid;gap:10px}
+.user-item{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--card2);border:1px solid var(--border);border-radius:8px}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:var(--blue-dim);border:1px solid rgba(38,140,249,.3);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--blue);font-size:14px;flex-shrink:0}
+.user-info{flex:1}
+.user-name{font-weight:700;font-size:14px}
+.user-meta{font-size:12px;color:var(--muted)}
+.user-role{padding:2px 10px;border-radius:10px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.role-admin{background:rgba(240,192,64,.15);color:var(--gold)}
+.role-bdr{background:var(--blue-dim);color:var(--blue)}
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.status-active{background:var(--green)}.status-inactive{background:var(--muted)}
+.btn-toggle{padding:5px 12px;border-radius:6px;border:1px solid var(--border);background:none;color:var(--muted);cursor:pointer;font-size:12px;font-family:'Manrope',sans-serif;transition:all .2s}
+.btn-toggle:hover{border-color:var(--red);color:var(--red)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media(max-width:600px){.form-grid{grid-template-columns:1fr}}
+.field label{display:block;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-family:'Manrope',sans-serif;font-size:14px;outline:none;transition:all .2s}
+.field input:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-dim)}
+.field select option{background:var(--bg2)}
+.btn-primary{padding:10px 24px;background:var(--blue);color:#fff;border:none;border-radius:8px;font-family:'Manrope',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:all .2s}
+.btn-primary:hover{background:#3d9bff;box-shadow:0 0 16px var(--blue-glow)}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal{background:var(--card);border:1px solid rgba(38,140,249,.3);border-radius:16px;padding:32px;max-width:580px;width:100%;max-height:80vh;overflow-y:auto;animation:slideUp .3s cubic-bezier(.16,1,.3,1)}
+@keyframes slideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:22px;letter-spacing:2px;color:var(--blue);margin-bottom:6px}
+.modal-sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+.modal-body{font-size:14px;line-height:1.8;color:var(--text);white-space:pre-wrap}
+.modal-body strong{color:var(--blue)}
+.modal-close{margin-top:20px;width:100%;padding:10px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;color:var(--muted);cursor:pointer;font-family:'Manrope',sans-serif;font-size:14px;transition:all .2s}
+.modal-close:hover{border-color:var(--text);color:var(--text)}
+.thinking{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:14px}
+.dots span{display:inline-block;animation:blink 1.4s infinite;font-size:20px}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#000;padding:12px 20px;border-radius:8px;font-weight:700;font-size:14px;z-index:300;transform:translateY(80px);opacity:0;transition:all .3s}
+.toast.show{transform:translateY(0);opacity:1}
+.success-msg{font-size:13px;color:var(--green);margin-top:8px;min-height:18px}
+.err-msg{font-size:13px;color:var(--red);margin-top:8px;min-height:18px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">ESCALIZE <span style="font-size:13px;font-family:'Manrope';letter-spacing:1px;color:var(--muted)">ADMIN</span></div>
+  <div style="display:flex;align-items:center;gap:12px">
+    <div class="admin-badge" id="adminName">👑 Admin</div>
+    <button class="btn-logout" onclick="logout()">Sair</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('ranking')">🏆 Ranking</div>
+  <div class="tab" onclick="switchTab('hoje')">📊 Hoje Detalhado</div>
+  <div class="tab" onclick="switchTab('usuarios')">👥 Usuários</div>
+</div>
+
+<!-- TAB: RANKING -->
+<div id="tab-ranking" class="page active">
+  <div class="grid4" id="statsGrid">
+    <div class="stat-card"><div class="stat-val" style="color:var(--blue)" id="sBdrs">—</div><div class="stat-lbl">BDRs Ativos Hoje</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--gold)" id="sReunions">—</div><div class="stat-lbl">Reuniões Hoje</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--green)" id="sContratos">—</div><div class="stat-lbl">Contratos Hoje</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:var(--text)" id="sLigs">—</div><div class="stat-lbl">Ligações Hoje</div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <div class="card-title" style="margin:0">🏆 Ranking de BDRs</div>
+      <div class="rank-toggle">
+        <button class="rtab active" onclick="loadRanking('daily',this)">Hoje</button>
+        <button class="rtab" onclick="loadRanking('weekly',this)">Semana</button>
+        <button class="rtab" onclick="loadRanking('monthly',this)">Mês</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="bdr-table">
+        <thead><tr>
+          <th>#</th><th>Nome</th><th>Time</th>
+          <th>Lig.</th><th>Con.</th><th>Dec.</th><th>C→D</th><th>Reu.</th><th>Fu.</th><th>Dis.</th><th>Con.</th>
+          <th>Score</th><th>IA</th>
+        </tr></thead>
+        <tbody id="rankingBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: HOJE DETALHADO -->
+<div id="tab-hoje" class="page">
+  <div class="card">
+    <div class="card-title">📊 Métricas Detalhadas de Hoje</div>
+    <div style="overflow-x:auto">
+      <table class="bdr-table">
+        <thead><tr>
+          <th>#</th><th>Nome</th><th>Lig.</th><th>Con.</th><th>Dec.</th><th>C→D</th>
+          <th>Reu.</th><th>D→R</th><th>Fu.</th><th>Dis.</th><th>Con.</th><th>Score</th><th>Notas</th>
+        </tr></thead>
+        <tbody id="detailBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TAB: USUÁRIOS -->
+<div id="tab-usuarios" class="page">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+    <div class="card">
+      <div class="card-title">Adicionar Novo BDR</div>
+      <div class="form-grid">
+        <div class="field"><label>Nome</label><input type="text" id="newName" placeholder="Nome completo"></div>
+        <div class="field"><label>Email</label><input type="email" id="newEmail" placeholder="email@exemplo.com"></div>
+        <div class="field"><label>Senha</label><input type="password" id="newPass" placeholder="Senha inicial"></div>
+        <div class="field"><label>Time / Líder</label><input type="text" id="newTeam" placeholder="Ex: Time do Alex"></div>
+        <div class="field"><label>Papel</label>
+          <select id="newRole">
+            <option value="bdr">BDR</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="addUser()">+ ADICIONAR</button>
+      <div class="success-msg" id="addSuccess"></div>
+      <div class="err-msg" id="addError"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Usuários Cadastrados</div>
+      <div class="user-list" id="userList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AI Modal -->
+<div id="aiModal" class="modal-overlay" style="display:none" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <div class="modal-title">🤖 Coach IA</div>
+    <div class="modal-sub" id="aiModalSub">Análise de desempenho</div>
+    <div class="modal-body" id="aiFeedback">
+      <div class="thinking">Analisando métricas <div class="dots"><span>.</span><span>.</span><span>.</span></div></div>
+    </div>
+    <button class="modal-close" onclick="document.getElementById('aiModal').style.display='none'">Fechar</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const medals = ['🥇','🥈','🥉'];
+const posColors = ['var(--gold)','var(--silver)','var(--bronze)'];
+
+// ── JWT HELPER ───────────────────────────────────────────────
+const getToken = () => localStorage.getItem('escalize_token');
+const api = (url, opts = {}) => {
+  const t = getToken();
+  if (!t) { location.href = '/login.html'; return Promise.reject('Sem token'); }
+  opts.headers = { ...(opts.headers || {}), 'Authorization': 'Bearer ' + t };
+  return fetch(url, opts).then(r => {
+    if (r.status === 401) { localStorage.removeItem('escalize_token'); location.href = '/login.html'; }
+    return r;
+  });
+};
+
+async function init() {
+  const res = await api('/api/me');
+  if (!res.ok) return;
+  const user = await res.json();
+  if (user.role !== 'admin') { location.href = '/bdr.html'; return; }
+  document.getElementById('adminName').textContent = '👑 ' + user.name;
+  await loadStats();
+  await loadRanking('daily');
+}
+
+async function loadStats() {
+  const res = await api('/api/stats/today');
+  const s = await res.json();
+  document.getElementById('sBdrs').textContent = s.bdrs_ativos || 0;
+  document.getElementById('sReunions').textContent = s.total_reunioes || 0;
+  document.getElementById('sContratos').textContent = s.total_contratos || 0;
+  document.getElementById('sLigs').textContent = s.total_ligacoes || 0;
+}
+
+async function loadRanking(type='daily', btn) {
+  if (btn) {
+    document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const res = await api(`/api/ranking/${type}`);
+  const data = await res.json();
+  const isDaily = type === 'daily';
+  const tbody = document.getElementById('rankingBody');
+  tbody.innerHTML = data.map((r,i) => {
+    const convCD = r.conexoes > 0 ? Math.round(r.decisores/r.conexoes*100) : 0;
+    const pctClass = convCD >= 40 ? 'good' : convCD >= 20 ? 'mid' : 'bad';
+    return `<tr>
+      <td><span class="pos-medal" style="color:${posColors[i]||'var(--muted)'};">${medals[i]||`#${i+1}`}</span></td>
+      <td><strong>${r.name}</strong>${r.team?`<br><span style="font-size:11px;color:var(--muted)">${r.team}</span>`:''}</td>
+      <td class="mono">${r.ligacoes}</td>
+      <td class="mono">${r.conexoes}</td>
+      <td class="mono">${r.decisores}</td>
+      <td>${isDaily?`<span class="pct ${pctClass}">${convCD}%</span>`:'—'}</td>
+      <td class="mono" style="color:var(--gold);font-size:16px">${r.reunioes}</td>
+      <td class="mono">${isDaily&&r.decisores>0?Math.round(r.reunioes/r.decisores*100)+'%':'—'}</td>
+      <td class="mono">${r.follow_ups}</td>
+      <td class="mono">${r.disparos}</td>
+      <td class="mono" style="color:var(--green)">${r.contratos}</td>
+      <td class="score-col">${r.score.toLocaleString('pt-BR')}</td>
+      <td><button class="btn-ai-sm" onclick="analyzeUser(${r.id},'${r.name}')">🤖 IA</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:30px">Nenhuma métrica registrada</td></tr>';
+}
+
+async function loadDetailToday() {
+  const res = await api('/api/metrics/all');
+  const data = await res.json();
+  const tbody = document.getElementById('detailBody');
+  tbody.innerHTML = data.map((m,i) => {
+    const convCD = m.conexoes > 0 ? Math.round(m.decisores/m.conexoes*100) : 0;
+    const convDR = m.decisores > 0 ? Math.round(m.reunioes/m.decisores*100) : 0;
+    const pCD = convCD>=40?'good':convCD>=20?'mid':'bad';
+    const pDR = convDR>=30?'good':convDR>=15?'mid':'bad';
+    return `<tr>
+      <td><span style="color:${posColors[i]||'var(--muted)'};font-size:18px">${medals[i]||`#${i+1}`}</span></td>
+      <td><strong>${m.name}</strong>${m.team?`<br><span style="font-size:11px;color:var(--muted)">${m.team}</span>`:''}</td>
+      <td class="mono">${m.ligacoes}</td><td class="mono">${m.conexoes}</td><td class="mono">${m.decisores}</td>
+      <td><span class="pct ${pCD}">${convCD}%</span></td>
+      <td class="mono" style="color:var(--gold)">${m.reunioes}</td>
+      <td><span class="pct ${pDR}">${convDR}%</span></td>
+      <td class="mono">${m.follow_ups}</td><td class="mono">${m.disparos}</td>
+      <td class="mono" style="color:var(--green)">${m.contratos}</td>
+      <td style="font-family:'Bebas Neue';font-size:22px;color:var(--gold)">${m.score}</td>
+      <td style="font-size:12px;color:var(--muted);max-width:150px;overflow:hidden;text-overflow:ellipsis">${m.notes||'—'}</td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:30px">Nenhuma métrica hoje</td></tr>';
+}
+
+async function loadUsers() {
+  const res = await api('/api/users');
+  const users = await res.json();
+  const list = document.getElementById('userList');
+  list.innerHTML = users.map(u => `
+    <div class="user-item">
+      <div class="user-avatar">${u.name.charAt(0).toUpperCase()}</div>
+      <div class="user-info">
+        <div class="user-name">${u.name}</div>
+        <div class="user-meta">${u.email}${u.team?` · ${u.team}`:''}</div>
+      </div>
+      <span class="user-role role-${u.role}">${u.role}</span>
+      <div class="status-dot ${u.active?'status-active':'status-inactive'}"></div>
+      <button class="btn-toggle" onclick="toggleUser(${u.id},${u.active})">${u.active?'Desativar':'Ativar'}</button>
+    </div>
+  `).join('');
+}
+
+async function addUser() {
+  const name    = document.getElementById('newName').value.trim();
+  const email   = document.getElementById('newEmail').value.trim();
+  const password= document.getElementById('newPass').value;
+  const team    = document.getElementById('newTeam').value.trim();
+  const role    = document.getElementById('newRole').value;
+  document.getElementById('addSuccess').textContent = '';
+  document.getElementById('addError').textContent = '';
+  if (!name||!email||!password) { document.getElementById('addError').textContent='Preencha nome, email e senha.'; return; }
+  const res = await api('/api/users', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name,email,password,role,team})
+  });
+  const data = await res.json();
+  if (!res.ok) { document.getElementById('addError').textContent = data.error; return; }
+  document.getElementById('addSuccess').textContent = '✅ Usuário criado com sucesso!';
+  document.getElementById('newName').value = '';
+  document.getElementById('newEmail').value = '';
+  document.getElementById('newPass').value = '';
+  document.getElementById('newTeam').value = '';
+  await loadUsers();
+  showToast('✅ BDR ' + name + ' adicionado!');
+}
+
+async function toggleUser(id, active) {
+  await api(`/api/users/${id}`, {
+    method:'PATCH', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({active: !active})
+  });
+  await loadUsers();
+}
+
+async function analyzeUser(userId, userName) {
+  document.getElementById('aiModal').style.display = 'flex';
+  document.getElementById('aiModalSub').textContent = 'Analisando: ' + userName;
+  document.getElementById('aiFeedback').innerHTML = `<div class="thinking">Analisando métricas de ${userName} <div class="dots"><span>.</span><span>.</span><span>.</span></div></div>`;
+  try {
+    const res = await api(`/api/ai/analyze/${userId}`, {method:'POST', headers:{'Content-Type':'application/json'}});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    const formatted = (data.feedback||'').replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>');
+    document.getElementById('aiFeedback').innerHTML = formatted;
+  } catch(e) {
+    document.getElementById('aiFeedback').innerHTML = `<span style="color:var(--red)">Erro ao gerar análise: ${e.message}</span>`;
+  }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['ranking','hoje','usuarios'][i]===tab));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if (tab==='hoje') loadDetailToday();
+  if (tab==='usuarios') loadUsers();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+
+function logout() {
+  localStorage.removeItem('escalize_token');
+  location.href = '/login.html';
+}
+
+init();
+</script>
+</body>
+</html>
